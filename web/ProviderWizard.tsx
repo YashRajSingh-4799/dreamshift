@@ -298,7 +298,8 @@ export function ProviderWizard({ initialKind, initialAgent, existing, onClose, o
       ) : step === 'config' && entry ? (
         <div className="wiz-body">
           <EntryHead entry={entry} />
-          {fieldsOf(entry.kind).filter((f) => fieldShown(f, values)).map((f, i) =>
+          {entry.kind === 'anthropic' && <p className="wiz-hint">{tr('OpenAI-compatible endpoints use Dreamshift’s built-in agent loop, which is unavailable on shared servers.')}</p>}
+          {fieldsOf(entry.kind).filter((f) => fieldShown(f, values) && !(catalog?.shared && f.id === 'protocol')).map((f, i) =>
             f.type === 'select' ? (
               <div key={f.id} className="wiz-field">
                 <span className="wiz-label">{tr(f.label)}</span>
@@ -361,7 +362,7 @@ function EntryHead({ entry }: { entry: CatalogEntry }) {
     <div className="wiz-entry">
       <Logo kind={logoKey({ kind: entry.kind, agent: entry.agent })} size={20} />
       <span className="wiz-entry-name">{tr(entry.label)}</span>
-      <span className="wiz-entry-hint">{serverText(entry.hint)}</span>
+      {entry.kind !== 'anthropic' && <span className="wiz-entry-hint">{serverText(entry.hint)}</span>}
     </div>
   );
 }

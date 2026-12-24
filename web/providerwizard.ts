@@ -34,7 +34,7 @@ export const moreCount = (entries: CatalogEntry[]) => entries.filter((e) => !MAI
 
 export type FieldType = 'url' | 'keyName' | 'list' | 'select';
 export type Field = {
-  id: 'baseUrl' | 'key' | 'auth' | 'models';
+  id: 'baseUrl' | 'key' | 'auth' | 'models' | 'protocol';
   label: string;
   type: FieldType;
   placeholder?: string;
@@ -67,7 +67,8 @@ export function fieldsOf(kind: ProviderKind): Field[] {
   if (kind === 'lmstudio') return [{ id: 'baseUrl', label: 'Address', type: 'url', initial: 'http://127.0.0.1:1234', placeholder: 'http://127.0.0.1:1234' }, models('qwen/qwen3-8b', true)]; // i18n-ignore: tr() at render
   if (kind === 'anthropic')
     return [
-      { id: 'baseUrl', label: 'Address', type: 'url', placeholder: 'https://…', hint: 'An Anthropic-compatible API: a LiteLLM proxy, a gateway, the Anthropic API.' }, // i18n-ignore: tr() at render
+      { id: 'protocol', label: 'API protocol', type: 'select', initial: 'anthropic', options: [{ value: 'anthropic', label: 'Anthropic-compatible' }, { value: 'openai', label: 'OpenAI-compatible' }] }, // i18n-ignore: tr() at render
+      { id: 'baseUrl', label: 'Address', type: 'url', placeholder: 'https://…' }, // i18n-ignore: tr() at render
       // i18n-ignore: tr() at render
       { id: 'auth', label: 'Key', type: 'select', initial: 'key', options: [{ value: 'key', label: 'API key' }, { value: 'none', label: 'No key (keyless server)' }] },
       { id: 'key', label: 'Key name', type: 'keyName', optional: true, placeholder: 'MY_GATEWAY_KEY', hint: 'Empty: a name from the address.', showIf: { field: 'auth', value: 'key' } }, // i18n-ignore: tr() at render
@@ -83,7 +84,7 @@ export const fieldShown = (f: Field, v: Values) => !f.showIf || (v[f.showIf.fiel
 /** What is wrong with a field's value, in words (translated where shown); null when fine. */
 export function fieldProblem(kind: ProviderKind, f: Field, v: Values): string | null {
   if (!fieldShown(f, v)) return null;
-  const val = (v[f.id] ?? '').trim();
+  const val = (v[f.id] ?? f.initial ?? '').trim();
   if (!val) return f.optional ? null : f.type === 'url' ? 'Give the address.' : 'Fill this in.'; // i18n-ignore: tr() at render
   if (f.type === 'url') {
     if ((kind === 'ollama' || kind === 'lmstudio') && !LOCAL.test(val)) return 'Local models need an address on this computer (http://127.0.0.1:port).'; // i18n-ignore: tr() at render
@@ -146,7 +147,7 @@ export const existingOf = <P extends Pick<ProviderStatus, 'id' | 'kind' | 'agent
 export const reuses = (e: CatalogEntry, providers: Pick<ProviderStatus, 'id' | 'kind' | 'agent'>[]) => !e.multi && e.kind !== 'claude' && existingOf(e, providers).length > 0;
 
 /** The add call's body. */
-export function addBody(e: CatalogEntry, email: string, v: Values): { kind: ProviderKind; agent?: string; email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[] } {
+export function addBody(e: CatalogEntry, email: string, v: Values): { kind: ProviderKind; agent?: string; email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[]; loop?: boolean } {
   const fields = fieldsOf(e.kind);
   const has = (id: Field['id']) => fields.some((f) => f.id === id && fieldShown(f, v));
   const models = has('models') ? (v.models ?? '').split(/[\s,]+/).filter(Boolean) : [];
@@ -156,12 +157,13 @@ export function addBody(e: CatalogEntry, email: string, v: Values): { kind: Prov
     ...(email.trim() ? { email: email.trim() } : {}),
     ...(has('baseUrl') ? { baseUrl: (v.baseUrl ?? '').trim() } : {}),
     ...(e.kind === 'anthropic' ? (v.auth === 'none' ? { keyless: true } : { key: (v.key ?? '').trim() || undefined }) : {}),
+    ...(e.kind === 'anthropic' && v.protocol === 'openai' ? { loop: true } : {}),
     ...(models.length ? { models } : {}),
   };
 }
 
 /** The update call's body when a provider created in this wizard session is edited after going back. */
-export function updateBody(e: CatalogEntry, email: string, v: Values): { email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[] } {
+export function updateBody(e: CatalogEntry, email: string, v: Values): { email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[]; loop?: boolean } {
   const fields = fieldsOf(e.kind);
   const has = (id: Field['id']) => fields.some((f) => f.id === id && fieldShown(f, v));
   const models = has('models') ? (v.models ?? '').split(/[\s,]+/).filter(Boolean) : undefined;
@@ -169,6 +171,7 @@ export function updateBody(e: CatalogEntry, email: string, v: Values): { email?:
     ...(email.trim() ? { email: email.trim() } : {}),
     ...(has('baseUrl') ? { baseUrl: (v.baseUrl ?? '').trim() } : {}),
     ...(e.kind === 'anthropic' ? (v.auth === 'none' ? { keyless: true } : { keyless: false, key: (v.key ?? '').trim() || undefined }) : {}),
+    ...(e.kind === 'anthropic' ? { loop: v.protocol === 'openai' } : {}),
     ...(models ? { models } : {}),
   };
 }

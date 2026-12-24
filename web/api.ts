@@ -1092,7 +1092,7 @@ const rawApi = {
   providersFast: () => call<{ providers: ProviderStub[]; preferredAccount?: InUse | null; use: Use; routeMode?: RouteMode; subscriptions?: string[]; fallback?: Fallback; switchModes?: Record<string, SwitchMode> }>('GET', '/api/providers?fast=1'),
   providerStatus: (id: string, refresh?: boolean) => call<ProviderStatus>('GET', `/api/providers/${encodeURIComponent(id)}/status${refresh ? '?refresh=1' : ''}`),
   providerCatalog: () => call<ProviderCatalog>('GET', '/api/providers/catalog'),
-  addProvider: (body: { kind: ProviderKind; email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[]; agent?: string }) => call<ProviderStatus>('POST', '/api/providers', body),
+  addProvider: (body: { kind: ProviderKind; email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[]; agent?: string; loop?: boolean }) => call<ProviderStatus>('POST', '/api/providers', body),
   updateProvider: (id: string, body: { email?: string; baseUrl?: string; key?: string; keyless?: boolean; models?: string[]; loop?: boolean }) => call<ProviderStatus>('POST', `/api/providers/${id}`, body),
   removeProvider: (id: string) => call('POST', `/api/providers/${id}/delete`, {}),
   providerAccountOrder: (id: string, order: string[]) => call<{ ok: boolean }>('POST', `/api/providers/${encodeURIComponent(id)}/account-order`, { order }),

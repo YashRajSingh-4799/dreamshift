@@ -1,5 +1,9 @@
 // French translations for the settings area.
 export const FR_SETTINGS: Record<string, string> = {
+  "API protocol": "Protocole API",
+  "Anthropic-compatible": "Compatible avec Anthropic",
+  "OpenAI-compatible": "Compatible avec OpenAI",
+  "OpenAI-compatible endpoints use Dreamshift’s built-in agent loop, which is unavailable on shared servers.": "Les points de terminaison compatibles avec OpenAI utilisent la boucle d’agent intégrée de Dreamshift, indisponible sur les serveurs partagés.",
   "New chats": "Nouvelles discussions",
   "New chats run on {name}": "Les nouvelles discussions tournent sur {name}",
   "New chats run on {name}.": "Les nouvelles discussions tournent sur {name}.",

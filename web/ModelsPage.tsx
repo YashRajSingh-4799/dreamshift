@@ -31,7 +31,7 @@ import { inUseFromStatuses, rowInUse, type InUse } from './inuse.ts';
 import { ModelPicker } from './ModelPicker.tsx';
 import { AUTO_PICK, isAutoPick, modelName, modelsUseRev, refreshModels, seedModels, setCachedUse, useModels } from './Models.tsx';
 import { AddAccount, Sharing, typing, useKeys } from './Team.tsx';
-import { amAdmin, moveInOrder, myId, personName, sortByRank } from './team.ts';
+import { amAdmin, isMultiplayer, moveInOrder, myId, personName, sortByRank } from './team.ts';
 import { CloseButton, Embedded, keyAway, Surface } from './surface.tsx';
 import { inOverlay } from './typing.ts';
 import { rowMenuOpen, type Item } from './RowMenu.tsx';
@@ -266,7 +266,7 @@ export function ModelsPage({ onClose, onSaved, onSignIn }: { onClose: () => void
   const [emailFor, setEmailFor] = useState<string | null>(null);
   const [keyFor, setKeyFor] = useState<string | null>(null);
   const [keyValue, setKeyValue] = useState('');
-  const [edit, setEdit] = useState<{ id: string; baseUrl: string; key: string; keyless: boolean; models: string[] } | null>(null);
+  const [edit, setEdit] = useState<{ id: string; baseUrl: string; key: string; keyless: boolean; models: string[]; loop: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<RouteMode>('balanced');
   const admin = amAdmin();
@@ -570,7 +570,7 @@ export function ModelsPage({ onClose, onSaved, onSignIn }: { onClose: () => void
       .updateProvider(edit.id, {
         ...(p && urlEditable(p) ? { baseUrl: edit.baseUrl.trim() } : {}),
         // The key name only when it changed: the default one comes from the address and is not saved.
-        ...(p?.kind === 'anthropic' ? { keyless: edit.keyless, ...(edit.keyless || edit.key.trim() === (p.key ?? '') ? {} : { key: edit.key.trim() }) } : {}),
+        ...(p?.kind === 'anthropic' ? { ...(isMultiplayer() ? {} : { loop: edit.loop }), keyless: edit.keyless, ...(edit.keyless || edit.key.trim() === (p.key ?? '') ? {} : { key: edit.key.trim() }) } : {}),
         models: edit.models,
       })
       .then(() => (setEdit(null), providersChanged()))
@@ -811,7 +811,7 @@ export function ModelsPage({ onClose, onSaved, onSignIn }: { onClose: () => void
       ...(managesAccount(a) && isSubKind ? [{ label: a.cap && capText(a.cap) ? tr('Usage cap ({cap})', { cap: capText(a.cap) }) : tr('Usage cap'), run: () => setCapFor((s) => (s === a.id ? null : a.id)) }] : []),
       ...(p.key && p.kind !== 'claude' ? [{ label: tr('Key {name}', { name: p.key }), run: () => openSecret(`taskdesk/${p.key}`) }] : []),
       ...(canSignIn ? [{ label: a.ready ? tr('Sign in again') : a.signIn ? tr('Sign in with {with}', { with: a.signIn }) : tr('Sign in'), run: () => signIn(a) }] : []),
-      ...(admin ? [{ label: tr('Edit'), run: () => setEdit({ id: p.id, baseUrl: p.baseUrl ?? '', key: p.key ?? '', keyless: !!p.keyless, models: [...p.models] }) }] : []),
+      ...(admin ? [{ label: tr('Edit'), run: () => setEdit({ id: p.id, baseUrl: p.baseUrl ?? '', key: p.key ?? '', keyless: !!p.keyless, models: [...p.models], loop: !!p.loop }) }] : []),
       ...(p.key ? [{ label: p.ready ? tr('Replace key') : tr('Enter key'), run: () => (setKeyFor(p.id), setKeyValue('')) }] : []),
       ...(admin ? [{ label: tr('Remove'), danger: true, confirm: true, run: () => (isMulti ? removeAccountOf(p, a) : removeProvider(p)) }] : []),
     ];
@@ -849,6 +849,12 @@ export function ModelsPage({ onClose, onSaved, onSignIn }: { onClose: () => void
                 {tr('Address')}
                 <Input id={`${uid}-url`} value={edit.baseUrl} onChange={(e) => setEdit({ ...edit, baseUrl: e.target.value })} placeholder="https://…" spellCheck={false} />
               </Label>
+            )}
+            {p.kind === 'anthropic' && (
+              <div className="wiz-field">
+                {!isMultiplayer() && <Segmented label={tr('API protocol')} value={edit.loop ? 'openai' : 'anthropic'} onChange={(v) => setEdit({ ...edit, loop: v === 'openai' })} options={[{ value: 'anthropic', label: tr('Anthropic-compatible') }, { value: 'openai', label: tr('OpenAI-compatible') }]} />}
+                <p className="wiz-hint">{tr('OpenAI-compatible endpoints use Dreamshift’s built-in agent loop, which is unavailable on shared servers.')}</p>
+              </div>
             )}
             {p.kind === 'anthropic' && !edit.keyless && (
               <Label htmlFor={`${uid}-key`}>

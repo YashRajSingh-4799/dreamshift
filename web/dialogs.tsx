@@ -10,7 +10,7 @@ import { lazyPage } from './lazypage.tsx';
 import { mergeProvider } from './providerwizard.ts';
 const ProviderWizard = lazyPage(() => import('./ProviderWizard.tsx').then((m) => m.ProviderWizard), false);
 import { I } from './icons.tsx';
-import { Badge, Button, Empty, Highlight, InfoTip, Notice, Progress, SearchEmpty, SearchField, Shimmer, Skeleton, Kbd } from './ui.tsx';
+import { Badge, Button, Empty, Highlight, InfoTip, Notice, Progress, SearchEmpty, SearchField, Segmented, Shimmer, Skeleton, Kbd } from './ui.tsx';
 import { api, logoKey, signsIn, type Account, type Fallback, type Model, type ProviderKind, type ProviderStatus, type ProviderStub, type SwitchMode, type Task, type Use, type UsageWindow } from './api.ts';
 import { record } from './undo.ts';
 import { ModelPicker } from './ModelPicker.tsx';
@@ -256,6 +256,7 @@ export function AccountSwitch({
   const loading = accountsLoading || providersLoading;
   // Shared server: each person types their own provider key here (no terminal, no env file).
   const [emailFor, setEmailFor] = useState<string | null>(null);
+  const [protocolEdit, setProtocolEdit] = useState<{ id: string; loop: boolean } | null>(null);
   const [keyFor, setKeyFor] = useState<ProviderStatus | null>(null);
   const [keyValue, setKeyValue] = useState('');
   // Mac only: the email of a Claude account to add (taskdesk signs it in, in a terminal). null = the form is closed.
@@ -814,6 +815,7 @@ export function AccountSwitch({
                 ...(p.loginCommand ? [{ label: p.signIn ? tr('Sign in with {with}', { with: p.signIn }) : tr('Sign in'), keys: 'S', run: () => terminal(p, 'login') }] : []),
                 ...(accountKinds.includes(p.kind) ? [{ label: tr('Add account'), keys: 'U', run: () => setAdding(p.kind) }] : []),
                 ...(p.key ? [{ label: p.ready && !/sign|ChatGPT/i.test(p.status) ? tr('Replace key') : tr('Enter key'), keys: 'Y', run: () => terminal(p, 'key') }] : []),
+                ...(admin && p.kind === 'anthropic' && !isMultiplayer() ? [{ label: tr('API protocol'), run: () => setProtocolEdit({ id: p.id, loop: !!p.loop }) }] : []),
                 ...(admin ? [{ label: tr('Remove'), keys: '⌫', danger: true, confirm: providerNote(p) ?? true, run: () => removeProviderNow(p) }] : []),
               ];
               const card = (
@@ -851,6 +853,14 @@ export function AccountSwitch({
                   {p.key && p.kind !== 'claude' && (
                     <div className="pcard-secret">
                       <SecretLink name={p.key} />
+                    </div>
+                  )}
+                  {protocolEdit?.id === p.id && (
+                    <div className="models-edit">
+                      <Segmented label={tr('API protocol')} value={protocolEdit.loop ? 'openai' : 'anthropic'} onChange={(value) => setProtocolEdit({ id: p.id, loop: value === 'openai' })} options={[{ value: 'anthropic', label: tr('Anthropic-compatible') }, { value: 'openai', label: tr('OpenAI-compatible') }]} />
+                      <p>{tr('OpenAI-compatible endpoints use Dreamshift’s built-in agent loop, which is unavailable on shared servers.')}</p>
+                      <Button variant="ghost" size="sm" onClick={() => setProtocolEdit(null)}>{tr('Cancel')}</Button>
+                      <Button variant="primary" size="sm" onClick={() => { void api.updateProvider(p.id, { loop: protocolEdit.loop }).then(() => { setProtocolEdit(null); loadProviders(); void refreshModels(); }).catch((e) => setError((e as Error).message)); }}>{tr('Save')}</Button>
                     </div>
                   )}
                   {emailFor === p.id && <ProviderEmailForm provider={p} onClose={() => setEmailFor(null)} onSaved={loadProviders} />}

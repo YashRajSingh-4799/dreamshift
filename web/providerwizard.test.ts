@@ -158,3 +158,13 @@ test('mergeProvider replaces by id without duplicates and updateBody preserves e
   assert.deepEqual(updateBody(CATALOG[2], 'alex@example.com', {}), { email: 'alex@example.com' });
   assert.deepEqual(updateBody(CATALOG[2], '   ', {}), {});
 });
+
+
+test('custom endpoint protocol is included when creating and editing', () => {
+  const entry = e('anthropic', 'Custom endpoint', { multi: true });
+  const values = { baseUrl: 'http://127.0.0.1:8000', auth: 'none', protocol: 'openai' };
+  assert.equal(addBody(entry, '', values).loop, true);
+  assert.equal(updateBody(entry, '', values).loop, true);
+  assert.equal(updateBody(entry, '', { ...values, protocol: 'anthropic' }).loop, false);
+  assert.equal(addBody(entry, '', { ...values, protocol: 'anthropic' }).loop, undefined);
+});

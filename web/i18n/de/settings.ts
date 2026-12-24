@@ -1,5 +1,9 @@
 // German for the settings area of the UI (see web/i18n/de.ts). Keys are the English source strings.
 export const DE_SETTINGS: Record<string, string> = {
+  "API protocol": "API-Protokoll",
+  "Anthropic-compatible": "Anthropic-kompatibel",
+  "OpenAI-compatible": "OpenAI-kompatibel",
+  "OpenAI-compatible endpoints use Dreamshift’s built-in agent loop, which is unavailable on shared servers.": "OpenAI-kompatible Endpunkte nutzen Dreamshifts integrierte Agentenschleife, die auf gemeinsam genutzten Servern nicht verfügbar ist.",
   "New chats": "Neue Chats",
   "New chats run on {name}": "Neue Chats laufen auf {name}",
   "New chats run on {name}.": "Neue Chats laufen auf {name}.",
